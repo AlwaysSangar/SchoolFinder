@@ -1,9 +1,21 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogMedia,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import {
+  CheckCircle2,
   AlertCircle,
   ChevronLeft,
   ChevronRight,
@@ -17,6 +29,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import {
+  bulkSchoolAction,
   createSchoolAction,
   deleteSchoolAction,
   updateSchoolAction,
@@ -94,6 +107,27 @@ export function AdminSchoolsClient({
   const [editingSchool, setEditingSchool] = useState<School | null>(null);
   const [deletingSchool, setDeletingSchool] = useState<School | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
+
+  const [selectedSchoolIds, setSelectedSchoolIds] = useState<string[]>([]);
+  const [isBulkLoading, setIsBulkLoading] = useState(false);
+  const [bulkActionType, setBulkActionType] = useState<
+    "publish" | "draft" | "delete" | null
+  >(null);
+
+  const allSchoolsSelected =
+    schools.length > 0 &&
+    schools.every((school) => selectedSchoolIds.includes(school.id));
+
+  useEffect(() => {
+    setSelectedSchoolIds([]);
+  }, [
+    initialFilters.page,
+    initialFilters.q,
+    initialFilters.provinceId,
+    initialFilters.regencyId,
+    initialFilters.status,
+    initialFilters.publishStatus,
+  ]);
 
   const filteredFilterRegencies = useMemo(() => {
     if (initialFilters.provinceId === "all") return regencies;
@@ -184,6 +218,61 @@ export function AdminSchoolsClient({
       setIsDeleting(false);
     }
   }
+
+
+function handleToggleSchool(schoolId: string) {
+  setSelectedSchoolIds((current) =>
+    current.includes(schoolId)
+      ? current.filter((id) => id !== schoolId)
+      : current.length < 10
+        ? [...current, schoolId]
+        : current
+  );
+}
+
+function handleToggleAllSchools() {
+  setSelectedSchoolIds(
+    allSchoolsSelected ? [] : schools.map((school) => school.id)
+  );
+}
+
+async function handleBulkAction(
+  action: "publish" | "draft" | "delete"
+) {
+  if (selectedSchoolIds.length === 0 || isBulkLoading) return;
+
+  setBulkActionType(action);
+}
+async function executeBulkAction() {
+  if (!bulkActionType || selectedSchoolIds.length === 0) return;
+
+  const action = bulkActionType;
+
+  setIsBulkLoading(true);
+
+  try {
+    const result = await bulkSchoolAction(selectedSchoolIds, action);
+
+    if (result.success) {
+      toast.success("Aksi berhasil", {
+        description: result.message,
+      });
+
+      setSelectedSchoolIds([]);
+      setBulkActionType(null);
+      router.refresh();
+    } else {
+      toast.error("Aksi gagal", {
+        description: result.message,
+      });
+    }
+  } catch {
+    toast.error("Terjadi kesalahan saat menjalankan aksi.");
+  } finally {
+    setIsBulkLoading(false);
+  }
+}
+
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
@@ -385,6 +474,54 @@ export function AdminSchoolsClient({
           Halaman {safePage} dari {totalPages}
         </Badge>
       </div>
+      
+    {schools.length > 0 && !isPending ? (
+      <div className="flex flex-col gap-3 rounded-xl border border-border/80 bg-card p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={allSchoolsSelected}
+            onChange={handleToggleAllSchools}
+            aria-label="Pilih semua sekolah di halaman ini"
+            className="h-4 w-4 accent-primary"
+          />
+          <span>Pilih semua di halaman ini</span>
+          <Badge variant="secondary">
+            {selectedSchoolIds.length} dipilih
+          </Badge>
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={selectedSchoolIds.length === 0 || isBulkLoading}
+            onClick={() => handleBulkAction("publish")}
+          >
+            Publikasikan
+          </Button>
+
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={selectedSchoolIds.length === 0 || isBulkLoading}
+            onClick={() => handleBulkAction("draft")}
+          >
+            Jadikan Draft
+          </Button>
+
+          <Button
+            size="sm"
+            variant="destructive"
+            disabled={selectedSchoolIds.length === 0 || isBulkLoading}
+            onClick={() => handleBulkAction("delete")}
+          >
+            <Trash2 className="h-4 w-4" />
+            Hapus
+          </Button>
+        </div>
+      </div>
+    ) : null}
 
       {/* Tabel / Loading / Empty State */}
       {isPending ? (
@@ -426,6 +563,15 @@ export function AdminSchoolsClient({
             <Table>
               <TableHeader>
                 <TableRow>
+                  <TableHead className="w-10">
+                    <input
+                      type="checkbox"
+                      checked={allSchoolsSelected}
+                      onChange={handleToggleAllSchools}
+                      aria-label="Pilih semua sekolah di halaman ini"
+                      className="h-4 w-4 accent-primary"
+                    />
+                  </TableHead>
                   <TableHead>NPSN</TableHead>
                   <TableHead>Nama Sekolah</TableHead>
                   <TableHead>Status</TableHead>
@@ -438,6 +584,15 @@ export function AdminSchoolsClient({
               <TableBody>
                 {schools.map((school) => (
                   <TableRow key={school.id}>
+                    <TableCell>
+                      <input
+                        type="checkbox"
+                        checked={selectedSchoolIds.includes(school.id)}
+                        onChange={() => handleToggleSchool(school.id)}
+                        aria-label={`Pilih ${school.name}`}
+                        className="h-4 w-4 accent-primary"
+                      />
+                    </TableCell>
                     <TableCell className="font-mono text-xs">
                       {school.npsn}
                     </TableCell>
@@ -576,6 +731,70 @@ export function AdminSchoolsClient({
         }}
         onConfirm={handleConfirmDelete}
       />
+        <AlertDialog
+    open={bulkActionType !== null}
+    onOpenChange={(open) => {
+      if (!open && !isBulkLoading) {
+        setBulkActionType(null);
+      }
+    }}
+  >
+    <AlertDialogContent>
+      <AlertDialogHeader>
+        <AlertDialogMedia>
+          {bulkActionType === "delete" ? (
+            <Trash2 className="h-6 w-6 text-destructive" />
+          ) : (
+            <CheckCircle2 className="h-6 w-6 text-primary" />
+          )}
+        </AlertDialogMedia>
+
+        <AlertDialogTitle>
+          {bulkActionType === "publish"
+            ? "Publikasikan Sekolah?"
+            : bulkActionType === "draft"
+              ? "Jadikan Sekolah sebagai Draft?"
+              : "Hapus Sekolah?"}
+        </AlertDialogTitle>
+
+        <AlertDialogDescription>
+          {bulkActionType === "publish"
+            ? `${selectedSchoolIds.length} sekolah akan ditampilkan kepada publik.`
+            : bulkActionType === "draft"
+              ? `${selectedSchoolIds.length} sekolah tidak akan ditampilkan kepada publik.`
+              : `${selectedSchoolIds.length} sekolah akan dihapus secara permanen. Tindakan ini tidak dapat dibatalkan.`}
+        </AlertDialogDescription>
+      </AlertDialogHeader>
+
+      <AlertDialogFooter>
+        <AlertDialogCancel disabled={isBulkLoading}>
+          Batal
+        </AlertDialogCancel>
+
+        <AlertDialogAction
+          disabled={isBulkLoading}
+          onClick={(event) => {
+            event.preventDefault();
+            void executeBulkAction();
+          }}
+          className={
+            bulkActionType === "delete"
+              ? "bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              : ""
+          }
+        >
+          {isBulkLoading
+            ? "Memproses..."
+            : bulkActionType === "publish"
+              ? "Ya, Publikasikan"
+              : bulkActionType === "draft"
+                ? "Ya, Jadikan Draft"
+                : "Ya, Hapus"}
+        </AlertDialogAction>
+      </AlertDialogFooter>
+    </AlertDialogContent>
+  </AlertDialog>
+
     </div>
   );
 }

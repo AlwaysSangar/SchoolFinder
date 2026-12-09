@@ -269,3 +269,116 @@ export async function deleteSchoolAction(
     message: `${existingSchool.name} berhasil dihapus dari database.`,
   };
 }
+
+export async function bulkSchoolAction(
+  schoolIds: string[],
+  action: "publish" | "draft" | "delete"
+): Promise<ActionResult> {
+  const auth = await verifyAdminAction();
+
+  if (!auth.ok) {
+    return { success: false, message: auth.error };
+  }
+
+  if (
+    !Array.isArray(schoolIds) ||
+    schoolIds.length === 0 ||
+    schoolIds.length > 10 ||
+    schoolIds.some(
+      (id) => typeof id !== "string" || !id.trim()
+    )
+  ) {
+    return {
+      success: false,
+      message: "Pilihan sekolah tidak valid. Maksimal 10 sekolah sekaligus.",
+    };
+  }
+
+  if (!["publish", "draft", "delete"].includes(action)) {
+    return {
+      success: false,
+      message: "Jenis aksi tidak valid.",
+    };
+  }
+
+  const uniqueIds = [...new Set(schoolIds)];
+
+  if (uniqueIds.length !== schoolIds.length) {
+    return {
+      success: false,
+      message: "Terdapat pilihan sekolah yang duplikat.",
+    };
+  }
+
+  const { supabase } = auth;
+
+  const { data: schools, error: lookupError } = await supabase
+    .from("schools")
+    .select("id, npsn, name")
+    .in("id", uniqueIds);
+
+  if (lookupError || !schools || schools.length !== uniqueIds.length) {
+    return {
+      success: false,
+      message: "Sebagian data sekolah tidak ditemukan.",
+    };
+  }
+
+  if (action === "delete") {
+    const { error } = await supabase
+      .from("schools")
+      .delete()
+      .in("id", uniqueIds);
+
+    if (error) {
+      if (error.code === "23503") {
+        return {
+          success: false,
+          message:
+            "Sebagian sekolah tidak dapat dihapus karena masih memiliki data terkait.",
+        };
+      }
+
+      return {
+        success: false,
+        message: `Gagal menghapus sekolah: ${error.message}`,
+      };
+    }
+
+    schools.forEach((school) => {
+      revalidateSchoolRoutes(school.npsn);
+    });
+
+    return {
+      success: true,
+      message: `${schools.length} sekolah berhasil dihapus.`,
+    };
+  }
+
+  const isPublished = action === "publish";
+
+  const { error } = await supabase
+    .from("schools")
+    .update({ is_published: isPublished })
+    .in("id", uniqueIds);
+
+  if (error) {
+    return {
+      success: false,
+      message: `Gagal memperbarui status sekolah: ${error.message}`,
+    };
+  }
+
+  schools.forEach((school) => {
+    revalidateSchoolRoutes(school.npsn);
+  });
+
+  return {
+    success: true,
+    message:
+      action === "publish"
+        ? `${schools.length} sekolah berhasil dipublikasikan.`
+        : `${schools.length} sekolah berhasil dijadikan Draft.`,
+  };
+}
+
