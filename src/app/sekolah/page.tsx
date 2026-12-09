@@ -26,6 +26,8 @@ interface SekolahSearchParams {
   province?: string;
   regency?: string;
   status?: string;
+  accreditation?: string;
+  students?: string;
   sort?: string;
   page?: string;
 }
@@ -41,6 +43,22 @@ async function DirectoryContent({
   const regencyId = sp.regency ?? "all";
   const status: SchoolStatus | "all" =
     sp.status === "Negeri" || sp.status === "Swasta" ? sp.status : "all";
+  const accreditation =
+    sp.accreditation === "A" ||
+    sp.accreditation === "B" ||
+    sp.accreditation === "C" ||
+    sp.accreditation === "BELUM_TERAKREDITASI" ||
+    sp.accreditation === "BELUM_TERSEDIA"
+      ? sp.accreditation
+      : "all";
+
+  const studentRange =
+    sp.students === "under-100" ||
+    sp.students === "100-500" ||
+    sp.students === "501-1000" ||
+    sp.students === "over-1000"
+      ? sp.students
+      : "all";
   const sortBy: SortOption =
     sp.sort === "name-desc" ||
     sp.sort === "students-desc" ||
@@ -58,6 +76,8 @@ async function DirectoryContent({
       provinceId,
       regencyId,
       status,
+      accreditation,
+      studentRange,
       sortBy,
       page,
       pageSize: PAGE_SIZE,
@@ -85,6 +105,8 @@ async function DirectoryContent({
         provinceId,
         regencyId,
         status,
+        accreditation,
+        studentRange,
         sortBy,
         page,
         pageSize: PAGE_SIZE,

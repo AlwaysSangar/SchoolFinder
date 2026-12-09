@@ -8,6 +8,19 @@ export interface SchoolQueryFilters {
   provinceId?: string;
   regencyId?: string;
   status?: SchoolStatus | "all";
+  accreditation?:
+    | "all"
+    | "A"
+    | "B"
+    | "C"
+    | "BELUM_TERAKREDITASI"
+    | "BELUM_TERSEDIA";
+  studentRange?:
+    | "all"
+    | "under-100"
+    | "100-500"
+    | "501-1000"
+    | "over-1000";
   sortBy?: "name-asc" | "name-desc" | "students-desc" | "npsn-asc";
   page?: number;
   pageSize?: number;
@@ -148,6 +161,40 @@ export async function getPublishedSchools(
 
   if (filters.status && filters.status !== "all") {
     query = query.eq("status", filters.status);
+  }
+    // Filter akreditasi
+  switch (filters.accreditation) {
+    case "A":
+    case "B":
+    case "C":
+      query = query.ilike("accreditation", filters.accreditation);
+      break;
+
+    case "BELUM_TERAKREDITASI":
+      query = query.ilike("accreditation", "BELUM TERAKREDITASI");
+      break;
+
+    case "BELUM_TERSEDIA":
+      query = query.or("accreditation.is.null,accreditation.eq.");
+      break;
+  }
+    // Filter jumlah peserta didik
+  switch (filters.studentRange) {
+    case "under-100":
+      query = query.lt("student_count", 100);
+      break;
+
+    case "100-500":
+      query = query.gte("student_count", 100).lte("student_count", 500);
+      break;
+
+    case "501-1000":
+      query = query.gte("student_count", 501).lte("student_count", 1000);
+      break;
+
+    case "over-1000":
+      query = query.gt("student_count", 1000);
+      break;
   }
 
   switch (filters.sortBy) {

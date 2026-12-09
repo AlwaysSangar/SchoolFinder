@@ -43,6 +43,19 @@ interface SchoolDirectoryClientProps {
     provinceId: string;
     regencyId: string;
     status: string;
+    accreditation:
+      | "all"
+      | "A"
+      | "B"
+      | "C"
+      | "BELUM_TERAKREDITASI"
+      | "BELUM_TERSEDIA";
+    studentRange:
+      | "all"
+      | "under-100"
+      | "100-500"
+      | "501-1000"
+      | "over-1000";
     sortBy: SortOption;
     page: number;
     pageSize: number;
@@ -79,6 +92,10 @@ export function SchoolDirectoryClient({
     if (next.provinceId !== "all") params.set("province", next.provinceId);
     if (next.regencyId !== "all") params.set("regency", next.regencyId);
     if (next.status !== "all") params.set("status", next.status);
+    if (next.accreditation !== "all")
+      params.set("accreditation", next.accreditation);
+    if (next.studentRange !== "all")
+      params.set("students", next.studentRange);
     if (next.sortBy !== "name-asc") params.set("sort", next.sortBy);
     if (next.page > 1) params.set("page", String(next.page));
 
@@ -100,11 +117,13 @@ export function SchoolDirectoryClient({
     });
   }
 
-  const hasActiveFilter =
+    const hasActiveFilter =
     initialFilters.q.trim() !== "" ||
     initialFilters.provinceId !== "all" ||
     initialFilters.regencyId !== "all" ||
     initialFilters.status !== "all" ||
+    initialFilters.accreditation !== "all" ||
+    initialFilters.studentRange !== "all" ||
     initialFilters.sortBy !== "name-asc";
 
   return (
@@ -151,10 +170,10 @@ export function SchoolDirectoryClient({
           ) : null}
         </div>
 
-        <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-5">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <form
             onSubmit={handleSearchSubmit}
-            className="flex gap-2 lg:col-span-2"
+            className="flex gap-2 sm:col-span-2"
           >
             <div className="relative flex-1">
               <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -230,6 +249,90 @@ export function SchoolDirectoryClient({
                   {reg.name}
                 </SelectItem>
               ))}
+            </SelectContent>
+          </Select>
+
+          <Select
+            value={initialFilters.accreditation}
+            onValueChange={(value) =>
+              pushFilters({
+                accreditation:
+                  (value as typeof initialFilters.accreditation) ?? "all",
+                page: 1,
+              })
+            }
+            disabled={isPending}
+          >
+            <SelectTrigger className="w-full" aria-label="Filter Akreditasi">
+              <SelectValue placeholder="Semua Akreditasi">
+                {(val: string | null) => {
+                  switch (val) {
+                    case "A":
+                      return "Akreditasi A";
+                    case "B":
+                      return "Akreditasi B";
+                    case "C":
+                      return "Akreditasi C";
+                    case "BELUM_TERAKREDITASI":
+                      return "Belum Terakreditasi";
+                    case "BELUM_TERSEDIA":
+                      return "Belum tersedia";
+                    default:
+                      return "Semua Akreditasi";
+                  }
+                }}
+              </SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Semua Akreditasi</SelectItem>
+              <SelectItem value="A">Akreditasi A</SelectItem>
+              <SelectItem value="B">Akreditasi B</SelectItem>
+              <SelectItem value="C">Akreditasi C</SelectItem>
+              <SelectItem value="BELUM_TERAKREDITASI">
+                Belum Terakreditasi
+              </SelectItem>
+              <SelectItem value="BELUM_TERSEDIA">Belum tersedia</SelectItem>
+            </SelectContent>
+          </Select>
+
+          <Select
+            value={initialFilters.studentRange}
+            onValueChange={(value) =>
+              pushFilters({
+                studentRange:
+                  (value as typeof initialFilters.studentRange) ?? "all",
+                page: 1,
+              })
+            }
+            disabled={isPending}
+          >
+            <SelectTrigger
+              className="w-full"
+              aria-label="Filter Jumlah Peserta Didik"
+            >
+              <SelectValue placeholder="Semua Jumlah Siswa">
+                {(val: string | null) => {
+                  switch (val) {
+                    case "under-100":
+                      return "< 100 siswa";
+                    case "100-500":
+                      return "100–500 siswa";
+                    case "501-1000":
+                      return "501–1.000 siswa";
+                    case "over-1000":
+                      return "> 1.000 siswa";
+                    default:
+                      return "Semua Jumlah Siswa";
+                  }
+                }}
+              </SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Semua Jumlah Siswa</SelectItem>
+              <SelectItem value="under-100">Kurang dari 100</SelectItem>
+              <SelectItem value="100-500">100–500</SelectItem>
+              <SelectItem value="501-1000">501–1.000</SelectItem>
+              <SelectItem value="over-1000">Lebih dari 1.000</SelectItem>
             </SelectContent>
           </Select>
 
