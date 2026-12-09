@@ -12,7 +12,8 @@ export const metadata: Metadata = {
   description: "Tambah, ubah, dan kelola data SMK di SchoolFinder.",
 };
 
-const PAGE_SIZE = 10;
+const PAGE_SIZE_OPTIONS = [10, 20, 50, 100, 500, 1000] as const;
+const DEFAULT_PAGE_SIZE = 10;
 
 interface AdminSekolahSearchParams {
   q?: string;
@@ -21,6 +22,7 @@ interface AdminSekolahSearchParams {
   status?: string;
   publish?: string;
   page?: string;
+  pageSize?: string;
 }
 
 async function ProtectedAdminSchools({
@@ -40,6 +42,14 @@ async function ProtectedAdminSchools({
   const parsedPage = Number.parseInt(sp.page ?? "1", 10);
   const page = Number.isFinite(parsedPage) && parsedPage > 0 ? parsedPage : 1;
 
+  const parsedPageSize = Number.parseInt(sp.pageSize ?? "", 10);
+
+  const pageSize = PAGE_SIZE_OPTIONS.includes(
+    parsedPageSize as (typeof PAGE_SIZE_OPTIONS)[number]
+  )
+    ? parsedPageSize
+    : DEFAULT_PAGE_SIZE;
+
   const data = await getAdminSchoolsData({
     query: q,
     provinceId,
@@ -47,7 +57,7 @@ async function ProtectedAdminSchools({
     status,
     publishStatus,
     page,
-    pageSize: PAGE_SIZE,
+    pageSize,
   });
 
   return (
@@ -69,7 +79,7 @@ async function ProtectedAdminSchools({
           status,
           publishStatus,
           page,
-          pageSize: PAGE_SIZE,
+          pageSize,
         }}
       />
     </AdminShell>

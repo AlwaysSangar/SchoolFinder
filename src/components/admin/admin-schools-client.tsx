@@ -152,7 +152,9 @@ export function AdminSchoolsClient({
     if (next.regencyId !== "all") params.set("regency", next.regencyId);
     if (next.status !== "all") params.set("status", next.status);
     if (next.publishStatus !== "all") params.set("publish", next.publishStatus);
-    if (next.page > 1) params.set("page", String(next.page));
+    if (next.pageSize !== 10) {
+      params.set("pageSize", String(next.pageSize));
+    }
 
     const qs = params.toString();
     startTransition(() => {
@@ -689,7 +691,31 @@ async function executeBulkAction() {
             {Math.min(safePage * initialFilters.pageSize, totalCount)} dari{" "}
             {totalCount.toLocaleString("id-ID")} entri
           </p>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+          <span className="whitespace-nowrap">Tampilkan</span>
+          
+          <Select
+            value={String(initialFilters.pageSize)}
+            onValueChange={(value) =>
+              pushFilters({
+                pageSize: Number(value),
+                page: 1,
+              })
+            }
+            disabled={isPending}
+          >
+            <SelectTrigger className="w-[110px]">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="10">10 data</SelectItem>
+              <SelectItem value="20">20 data</SelectItem>
+              <SelectItem value="50">50 data</SelectItem>
+              <SelectItem value="100">100 data</SelectItem>
+              <SelectItem value="500">500 data</SelectItem>
+              <SelectItem value="1000">1000 data</SelectItem>
+            </SelectContent>
+          </Select>
             <Button
               variant="outline"
               size="sm"

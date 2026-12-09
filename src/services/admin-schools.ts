@@ -32,7 +32,7 @@ export async function getAdminSchoolsData(
 ): Promise<AdminSchoolsDataResult> {
   const supabase = await createClient();
   const page = Math.max(1, filters.page ?? 1);
-  const pageSize = Math.min(50, Math.max(1, filters.pageSize ?? 10));
+  const pageSize = Math.min(1000, Math.max(1, filters.pageSize ?? 10));
   const from = (page - 1) * pageSize;
   const to = from + pageSize - 1;
 
