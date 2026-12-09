@@ -226,7 +226,7 @@ function handleToggleSchool(schoolId: string) {
   setSelectedSchoolIds((current) =>
     current.includes(schoolId)
       ? current.filter((id) => id !== schoolId)
-      : current.length < 10
+      : current.length < 1000
         ? [...current, schoolId]
         : current
   );

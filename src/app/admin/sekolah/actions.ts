@@ -283,14 +283,14 @@ export async function bulkSchoolAction(
   if (
     !Array.isArray(schoolIds) ||
     schoolIds.length === 0 ||
-    schoolIds.length > 10 ||
+    schoolIds.length > 1000 ||
     schoolIds.some(
       (id) => typeof id !== "string" || !id.trim()
     )
   ) {
     return {
       success: false,
-      message: "Pilihan sekolah tidak valid. Maksimal 10 sekolah sekaligus.",
+      message: "Pilihan sekolah tidak valid. Maksimal 1000 sekolah sekaligus.",
     };
   }
 
